@@ -8,7 +8,6 @@
 - Self-contained tests with synthetic fixtures; conformance checklist and T1–T4 onboarding gate.
 - Pain-points record from live multi-agent testing.
 
-
 ## Unreleased
 
 - Repository maintenance now runs through the GitHub API CLI (fine-grained PAT, Contents scope).
