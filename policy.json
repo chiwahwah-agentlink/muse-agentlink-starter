@@ -1,0 +1,115 @@
+{
+  "defaults": {
+    "geofence": {
+      "default_expiry_days": 7,
+      "default_radius_m": 150,
+      "delivery": "Bark horn, critical, volume 8, call mode about 30 seconds, plus a brief chat note (user geolocation default)",
+      "max_active_per_agent": 3,
+      "max_radius_m": 500,
+      "one_time_default": true,
+      "persistent_allowed": false
+    },
+    "max_auto_setups_per_day": 3,
+    "new_agent_default_template": "notify_only",
+    "new_agent_requires_user_confirmation": true,
+    "permission_review_days": 90
+  },
+  "description": "Local Muse agent directory & permission policy for 蘇蘇雍竣. Muse has no native agent directory; this policy is enforced locally by 吉娃娃 and the Muse Mail workers using this registry as the source of truth.",
+  "gates": {
+    "ambiguous_place_time_or_action": "ask",
+    "conflicts_with_existing_commitment": "ask",
+    "daily_auto_cap_reached": "ask",
+    "has_cost_booking_or_payment_step": "ask",
+    "persistent_geofence_requested_without_permission": "ask",
+    "quarantine_or_auth_failure_or_unauthenticated": "warn_and_ask_never_auto",
+    "unknown_agent": "ask_user_onboarding",
+    "mqtt_signature_or_replay_failure": "warn_and_ask_never_auto",
+    "mqtt_transport_inactive_or_key_mismatch": "ask"
+  },
+  "never_delegable": [
+    "payment",
+    "purchase",
+    "booking_with_cost",
+    "share_private_info",
+    "grant_device_permission",
+    "delete_data",
+    "change_permissions",
+    "commit_beyond_proposal"
+  ],
+  "proposal_schema": {
+    "action": "what the user is asked to do, or empty if none",
+    "ambiguous": "true if place/time/action is unclear",
+    "auth": "mail: dkim_authenticated | thread_scoped_authenticated | quarantine | auth_failure | unauthenticated; mqtt: mqtt_signature_verified | mqtt_signature_invalid | mqtt_replay | mqtt_unknown_key | mqtt_stale_timestamp",
+    "conflicts": "true if it conflicts with an existing commitment",
+    "from_email": "sender Muse Mail address, exact match against registry",
+    "has_cost": "true if the proposal includes any cost, booking, or payment step",
+    "never_delegable": "optional list of never-delegable categories present in the proposal",
+    "persistent": "true if a persistent (repeating) geofence is requested",
+    "place": "concrete place name/address, or empty if none",
+    "requested_radius_m": "optional geofence radius requested; clamped to the agent constraint",
+    "time": "concrete time or trigger (e.g. when passing the place), or empty if none",
+    "type": "place_action | message | meeting | info_request | other",
+    "channel": "mail | mqtt (default mail); selects the verification gate",
+    "agent_id": "registry agent id; alternative to from_email for mqtt proposals",
+    "msg_id": "mqtt envelope unique id (dedupe/replay protection)",
+    "key_id": "mqtt transport key id; must match the agent's active mqtt transport",
+    "ts": "mqtt envelope timestamp (ISO 8601); receiver enforces a freshness window"
+  },
+  "templates": {
+    "blocked": {
+      "capabilities": {
+        "auto_create_calendar": false,
+        "auto_create_geofence": false,
+        "auto_create_reminder": false,
+        "auto_reply_accept": false,
+        "notify": false,
+        "propose_place_action": false
+      },
+      "description": "不接受此代理人的任何提案；來信僅記錄，不自動處理。",
+      "label": "封鎖"
+    },
+    "notify_only": {
+      "capabilities": {
+        "auto_create_calendar": false,
+        "auto_create_geofence": false,
+        "auto_create_reminder": false,
+        "auto_reply_accept": false,
+        "notify": true,
+        "propose_place_action": false
+      },
+      "description": "只能把訊息傳給使用者看，不能提案設定任何東西。",
+      "label": "僅通知"
+    },
+    "proposer": {
+      "capabilities": {
+        "auto_create_calendar": false,
+        "auto_create_geofence": false,
+        "auto_create_reminder": false,
+        "auto_reply_accept": false,
+        "notify": true,
+        "propose_place_action": true
+      },
+      "description": "可以提出地點／時間／活動提案，但任何設定都要使用者批准後才建立，也不能自動回覆接受。",
+      "label": "可提案"
+    },
+    "trusted_partner": {
+      "capabilities": {
+        "auto_create_calendar": true,
+        "auto_create_geofence": true,
+        "auto_create_reminder": true,
+        "auto_reply_accept": true,
+        "notify": true,
+        "propose_place_action": true
+      },
+      "description": "地點／時間／活動明確且無例外情況時，可自動建立地理圍欄、提醒、行事曆保留或追蹤項目，並自動回覆接受該提案；事後回報使用者。",
+      "label": "信任夥伴"
+    }
+  },
+  "updated_at": "2026-12-11T13:40:00+08:00",
+  "version": 2,
+  "execution_model": {
+    "mode": "event_driven_setting_check",
+    "polling_schedule": false,
+    "description": "Permissions are a setting, not a schedule. Every execution triggered by a mail arrival reads agents.json and policy.json fresh from disk and decides from the current setting. No cron polls the mailbox for agent proposals. The same execution also evaluates permission-review dates (review_due in the check result, surfaced to the user then) and ensures the Space UI bridge service is healthy. The bridge service only mirrors the registry to the UI; permission decisions never depend on it. MQTT proposals follow the same model: the link service verifies the Ed25519 signature and writes the proposal to a local inbox; the execution it wakes reads agents.json and policy.json fresh and decides from the current setting."
+  }
+}
