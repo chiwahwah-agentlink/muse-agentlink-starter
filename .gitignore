@@ -1,0 +1,13 @@
+# Local secrets and runtime state: never commit these.
+secrets.json
+agents.json
+audit.jsonl
+proxy.env
+link_state/
+link_inbox/
+space_ops_applied.json
+.venv/
+__pycache__/
+*.pyc
+*.tmp
+.DS_Store
