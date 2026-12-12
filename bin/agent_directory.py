@@ -480,6 +480,11 @@ def apply_space_ops():
         elif kind == "revokeAgent":
             agent["status"] = "revoked"
             changed = True
+        elif kind in ("deleteAgent", "removeAgent"):
+            registry["agents"] = [a for a in registry["agents"] if a is not agent]
+            event["agent_email"] = agent.get("email")
+            event["deleted_status"] = agent.get("status")
+            changed = True
         elif kind == "setNotes":
             agent["notes"] = op.get("notes", "")
             changed = True
@@ -670,6 +675,22 @@ def _mutate(args, fn, event_name):
     append_audit({"event": event_name, "agent_id": agent["id"], "agent_email": agent["email"],
                   "template": agent.get("template"), "status": agent.get("status"), "source": "cli"})
     print(json.dumps(agent, ensure_ascii=False, indent=2))
+
+
+def cmd_delete(args):
+    registry, _policy = load_registry()
+    agent = find_agent(registry, args.key)
+    if not agent:
+        print(f"not found: {args.key}", file=sys.stderr)
+        sys.exit(1)
+    registry["agents"] = [a for a in registry["agents"] if a is not agent]
+    registry["updated_at"] = now_iso()
+    save_json(AGENTS_PATH, registry)
+    append_audit({"event": "agent_deleted", "agent_id": agent["id"],
+                  "agent_email": agent.get("email"), "template": agent.get("template"),
+                  "deleted_status": agent.get("status"), "source": "cli"})
+    print(json.dumps({"deleted": agent["id"], "email": agent.get("email")},
+                     ensure_ascii=False, indent=2))
 
 
 def cmd_transport_add(args):
@@ -917,6 +938,8 @@ def main():
     s.set_defaults(fn=lambda a: _mutate(a, lambda ag, po: ag.__setitem__("status", "revoked"), "agent_revoked"))
     s = sub.add_parser("activate"); s.add_argument("key")
     s.set_defaults(fn=lambda a: _mutate(a, lambda ag, po: ag.__setitem__("status", "active"), "agent_activated"))
+    s = sub.add_parser("delete"); s.add_argument("key")
+    s.set_defaults(fn=cmd_delete)
     s = sub.add_parser("transport-add"); s.add_argument("key")
     s.add_argument("--type", default="mqtt"); s.add_argument("--key-id", required=True)
     s.add_argument("--public-key"); s.add_argument("--status", default="active")
