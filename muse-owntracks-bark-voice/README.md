@@ -1,12 +1,19 @@
 # OwnTracks + Bark + 語音廣播（Muse 實作）
 
-讓你的 AI 代理人知道你「到哪了」，並在你開車時用語音提醒你——不用打開任何 App。
+**把這個環境建起來，你的 Muse 就多了一種能力：調用位置通知。**
 
-這是一套在 [Muse](https://muse.ai) 個人代理人上實際運作的地理通知系統，開源出來給同樣在玩 Muse 深度用法的人參考。核心想法只有一句：
+這不是一個要你手動操作的 App，而是一層給 [Muse](https://muse.ai) 個人代理人用的能力基礎設施。環境（OwnTracks + MQTT broker + 圍欄服務 + Bark + watcher hook）建置一次之後，日常使用就是對 Muse 說話：
 
-> **手機只負責回報位置，判斷和提醒全部在伺服器端。**
+- 「經過某店提醒我買東西」→ Muse 建好一次性圍欄，你經過時手機響提醒
+- 「前方有施工管制，先提醒我」→ Muse 建提前＋到點圍欄、預合成語音，你開車接近時手機自己出聲
+- 「我到家了嗎／提醒還在嗎」→ Muse 讀位置與圍欄狀態直接回答
+- 事件發生時 Muse 被喚醒接著處理，不用你盯著
 
-圍欄（geofence）由代理人在伺服器上建立、修改、到期自動清除；你出門前說一句「經過某店提醒我買東西」「前方有施工管制先提醒我」，代理人就把圍欄建好，語音預先合成好，你開車經過時手機自己出聲。
+這是一套在 Muse 上實際運作的地理通知系統，開源出來給同樣在玩 Muse 深度用法的人參考。核心想法只有一句：
+
+> **手機只負責回報位置，判斷和提醒全部在伺服器端——所以 Muse 隨時能建立、修改、查詢和回應位置通知，不用碰你的手機設定。**
+
+圍欄（geofence）由代理人在伺服器上建立、修改、到期自動清除；你出門前說一句，代理人就把圍欄建好，語音預先合成好，你開車經過時手機自己出聲。
 
 *English summary: server-side geofencing for an AI agent. OwnTracks publishes phone locations over MQTT; a small Python service evaluates fences (hysteresis + cooldown + expiry), syncs waypoints back to the phone, and alerts via Bark — including spoken alerts using Bark's `soundUrl` with a TTS-generated `.caf`. Built for Muse (Secure Vault credential surrogate, watcher hook, system TTS), but the core service runs on any Linux box.*
 
