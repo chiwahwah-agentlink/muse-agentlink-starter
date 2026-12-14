@@ -1,0 +1,23 @@
+[Unit]
+Description=OwnTracks server-side geofence service
+After=network-online.target
+
+[Service]
+Type=simple
+# __DATA_DIR__ and __REPO_DIR__ are substituted by install-service.sh.
+WorkingDirectory=__DATA_DIR__
+EnvironmentFile=-__DATA_DIR__/proxy.env
+# Muse variant: Bark key stays in the Secure Vault, reached through
+# the custom-connector helper. For standalone use, replace with
+# Environment=BARK_DEVICE_KEY=... in a chmod-600 EnvironmentFile —
+# never inline a real key in a unit file you might share.
+Environment=BARK_SEND_CMD=python3 __REPO_DIR__/muse/bark_send_muse.py
+Environment=OWNTRACKS_DATA_DIR=__DATA_DIR__
+ExecStart=__DATA_DIR__/.venv/bin/python __REPO_DIR__/src/fence_service.py
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=10
+KillMode=control-group
+
+[Install]
+WantedBy=default.target

@@ -48,3 +48,7 @@
 
 - Python 3.10+、`paho-mqtt`、`cryptography`、`PySocks`（install-service.sh 會建立 `.venv` 並安裝）
 - OpenSSL CLI（Ed25519 簽章/驗證）
+
+## 其他開源實作
+
+- [`muse-owntracks-bark-voice/`](muse-owntracks-bark-voice/)：OwnTracks + Bark + 語音廣播的 Muse 地理通知實作——伺服器端圍欄判斷、waypoint 同步、Bark critical 提醒與 `soundUrl` 語音出聲、watcher hook 喚醒代理人。與 Starter Kit 相互獨立，說明見該目錄的 README。

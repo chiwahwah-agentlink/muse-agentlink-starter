@@ -1,0 +1,1 @@
+{"broker_host":"REPLACE_WITH_YOUR_BROKER_HOST","broker_port":8084,"client_id":"owntracks-fence","owntracks_device":"iphone","owntracks_user":"your-user-id","password":"","topic":"owntracks/REPLACE_WITH_128_BIT_RANDOM_HEX/#","topic_secret":"REPLACE_WITH_128_BIT_RANDOM_HEX","transport":"websockets","username":"","ws_path":"/mqtt"}

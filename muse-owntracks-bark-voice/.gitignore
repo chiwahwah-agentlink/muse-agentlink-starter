@@ -1,0 +1,21 @@
+# Secrets and personal data — never commit these.
+config.json
+fences.json
+state.json
+events.jsonl
+locations.jsonl
+events-watermark.json
+proxy.env
+*.otrc
+!examples/*.example.json
+
+# Voice clips (may contain spoken personal content; host them elsewhere)
+*.caf
+*.mp3
+*.wav
+
+# Runtime / tooling
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
