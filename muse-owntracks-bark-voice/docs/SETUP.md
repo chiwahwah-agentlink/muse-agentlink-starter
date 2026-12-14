@@ -23,16 +23,21 @@ Topic 佈局（`<secret>` 為上一步的值）：
 
 用自己的 broker 時一樣保留 secret 當縱深防禦，再加上帳號密碼與 ACL。
 
-## 2. 設定手機 OwnTracks
+## 2. 設定手機 OwnTracks（只做一次，之後新增地點不用再碰手機）
 
-1. OwnTracks → Settings → Remote Control → 開啟 **Allow external configuration**（不開就匯入不了設定、也收不到遠端指令）。
-2. 把 [examples/owntracks.otrc.example.json](../examples/owntracks.otrc.example.json) 複製一份，填入 broker host、secret、userId、deviceId，存成 `.otrc` 傳到手機開啟匯入。
+順序很重要，下面每一步都是實測踩過的坑：
+
+1. **先開外部設定開關，再匯入**：OwnTracks →（左上角 ⓘ）→ Settings → Remote Control → 開啟 **Allow external configuration**。沒先開就打開 `.otrc` 檔會被拒絕，跳出「URI or file configuration not allowed」——這不是設定檔壞了，開了開關再重新打開檔案即可。
+2. **準備 `.otrc`**：把 [examples/owntracks.otrc.example.json](../examples/owntracks.otrc.example.json) 複製一份，填入 broker host、secret、userId、deviceId，存成 `.otrc` 傳到手機（檔案 App、AirDrop、email 附件都可以）開啟匯入。必填欄位缺一不可：
+   - `userId`、`username`（兩者都填同一個值）、`deviceId`：缺 user/device ID 時 OwnTracks 不會發佈位置，表面上看起來像連不上。
+   - `pubTopicBase`：`owntracks/<secret>/<userId>/<deviceId>`，手機從這裡發佈位置。
+   - `subTopic`：**結尾必須是 `/cmd`**（`owntracks/<secret>/<userId>/<deviceId>/cmd`）。寫成 `owntracks/<secret>/#` 看起來更寬鬆，但手機不會處理遠端指令，waypoint 永遠同步不進去——這是最難查的一個坑，因為其他開關看起來都正常。
+   - `cmd: true`、`remoteConfiguration: true`、`allowRemoteLocation: true`、`cleanSession: false`：遠端指令與離線補送相關，一併打開。
    - 手機走原生 MQTT/TLS（port 8883）。broker 若只開 WebSocket，手機端要選支援的傳輸方式。
-   - `subTopic` 必須包含 `.../cmd`，手機才收得到 `setWaypoints`。
-   - `cmd: true` 是遠端指令開關。
-3. 位置權限給「永遠」，背景更新才穩定。移動中約每 20–30 秒回報一次、靜止約 3 分鐘一次是正常節奏——這決定了提醒的即時性上限：高速移動時圍欄半徑要留足夠提前量。
+3. **位置權限**：給「永遠」＋「精確位置」。移動中約每 20–30 秒回報一次、靜止約 3 分鐘一次是正常節奏——這決定了提醒的即時性上限：高速移動時圍欄半徑要留足夠提前量。
+4. **驗證匯入成功**：伺服器端 `tail locations.jsonl` 看到新位置進來；再跑 `wp_check.py` 並開著 OwnTracks，確認手機 region 清單與伺服器圍欄一致（`VERIFIED`）。同步清除在手機連著（例如 App 開著）時最可靠，背景短暫連線可能錯過推送，服務會在手機下次活動時自動重推。
 
-匯入後手機會開始發佈位置。注意：手機自己也存一份軌跡，伺服器讀到的是 MQTT 送達的那份；離線期間的點會在重連後補送。
+匯入後手機會開始發佈位置。注意：手機自己也存一份軌跡，伺服器讀到的是 MQTT 送達的那份；離線期間的點會在重連後補送。之後新增、修改、刪除地點都由伺服器推 waypoint，**不用再匯入設定檔**。
 
 ## 3. 設定 Bark
 
@@ -91,6 +96,9 @@ journalctl -u owntracks-fence -f   # 看到 connected rc=Success 就是連上了
 
 ## 疑難排解
 
+- **匯入 `.otrc` 被拒（URI or file configuration not allowed）**：Allow external configuration 沒先開。開了再重新打開檔案。
+- **手機不發佈位置**：`userId`/`username`/`deviceId` 缺了任何一個都不發佈，先檢查 `.otrc` 欄位齊全。
+- **waypoint 同步不進手機、遠端指令沒反應**：檢查 `subTopic` 結尾是不是 `/cmd`（寫成 `#` 不行），以及 `cmd`/`remoteConfiguration` 是否開啟。
 - **刪了圍欄手機還跳通知**：waypoint 沒同步。`setWaypoints` 只合併；確認服務有在手機活動時推 clear+set，或手動跑 `wp_check.py`。
 - **圍欄連續觸發好幾次**：GPS 邊界抖動。遲滯與 30 分鐘冷卻已內建；若還發生，檢查半徑是否太小或中心座標偏了。
 - **Bark 有通知但沒聲音/沒語音**：critical 權限沒開、或 `soundUrl` 下載失敗退回 `sound`。檢查 URL 是否公開可下載、結尾 `.caf`、≤30 秒 ≤6 MB；檔名是否跟舊片段重複被快取。
