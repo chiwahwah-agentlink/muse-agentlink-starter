@@ -69,7 +69,7 @@ iPhone OwnTracks ──MQTT/TLS──▶ MQTT broker ──MQTT/WSS──▶ fen
 
 ## 快速開始
 
-完整步驟見 [docs/SETUP.md](docs/SETUP.md)，Muse 專屬部分（Bark 金鑰進 Secure Vault、watcher hook、代理人工作流）見 [docs/muse-integration.md](docs/muse-integration.md)，隱私與安全取捨見 [SECURITY.md](SECURITY.md)。
+完整步驟見 [docs/SETUP.md](docs/SETUP.md)，Muse 專屬部分（Bark 金鑰進 Secure Vault、watcher hook、代理人工作流）見 [docs/muse-integration.md](docs/muse-integration.md)，隱私與安全取捨見 [SECURITY.md](SECURITY.md)。分享給朋友時，直接把 [docs/paste-to-your-muse.md](docs/paste-to-your-muse.md) 裡那段貼給對方的 Muse 即可。
 
 ```bash
 git clone https://github.com/chiwahwah-agentlink/muse-agentlink-starter.git
